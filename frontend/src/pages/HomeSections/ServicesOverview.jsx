@@ -253,23 +253,17 @@ const ServicesOverview = () => {
     const modalData = getModalServicesForRole(user);
 
     return (
-        <section className="services-overview relative z-20 overflow-hidden py-16 sm:py-20">
-            <div className="absolute -left-40 top-24 h-80 w-80 rounded-full bg-emerald-400/10 blur-[100px] pointer-events-none dark:bg-[#a5d391]/10"></div>
-            <div className="absolute -right-36 bottom-0 h-80 w-80 rounded-full bg-sky-400/10 blur-[100px] pointer-events-none dark:bg-sky-500/10"></div>
+        <section className="services-overview relative z-20 overflow-hidden pt-16 pb-12 sm:pt-20 sm:pb-12">
 
             <div className="relative mx-auto max-w-7xl px-4 sm:px-8">
-                <div className="mb-10 flex flex-col gap-6 sm:mb-12 md:flex-row md:items-end md:justify-between">
-                    <div className="max-w-2xl">
-                        <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-700/15 bg-emerald-700/5 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-emerald-800 dark:border-[#a5d391]/20 dark:bg-[#a5d391]/10 dark:text-[#a5d391]">
-                            <span className="material-symbols-outlined text-sm">auto_awesome</span>
-                            Platform Services
-                        </span>
-                        <h2 className="font-hero-display text-3xl font-bold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl lg:text-5xl">
-                            AI-Powered Health & Nutrition Services
+                <div className="mb-10 flex flex-col gap-6 sm:mb-14 md:flex-row md:items-end md:justify-between">
+                    <div className="max-w-4xl">
+                        <h2 className="font-hero-display text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 dark:text-white sm:text-5xl lg:text-6xl">
+                            AI Nutrition Tools
+                            <span className="mt-1 block">
+                                for <span className="text-emerald-700 dark:text-[#a5d391] italic">Everyday Health</span>
+                            </span>
                         </h2>
-                        <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 dark:text-white/65 sm:text-lg">
-                            Practical tools to plan meals, understand food, and keep track of your health progress.
-                        </p>
                     </div>
                     <button
                         onClick={() => setShowModal(true)}
@@ -286,20 +280,25 @@ const ServicesOverview = () => {
                             key={idx}
                             type="button"
                             onClick={() => navigate(service.path)}
-                            className="group relative flex min-h-[245px] w-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-[0_12px_30px_-22px_rgba(15,23,42,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-600/40 hover:shadow-[0_22px_42px_-26px_rgba(16,120,75,0.32)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:border-white/10 dark:bg-[#0d121c] dark:shadow-[0_16px_40px_-28px_rgba(0,0,0,0.85)] dark:hover:border-[#a5d391]/40 dark:hover:shadow-[0_22px_45px_-24px_rgba(165,211,145,0.16)] dark:focus-visible:ring-[#a5d391] dark:focus-visible:ring-offset-[#080b12]"
+                            className="group relative flex min-h-[270px] w-full flex-col overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white/80 p-6 text-left shadow-[0_16px_38px_-28px_rgba(15,23,42,0.3)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-emerald-600/35 hover:bg-white hover:shadow-[0_24px_48px_-30px_rgba(16,120,75,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:border-white/10 dark:bg-[#0d121c]/75 dark:shadow-[0_18px_40px_-30px_rgba(0,0,0,0.9)] dark:hover:border-[#a5d391]/30 dark:hover:bg-[#0d121c] dark:focus-visible:ring-[#a5d391] dark:focus-visible:ring-offset-[#080b12] sm:p-7"
                         >
-                            <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/5 blur-2xl transition-colors group-hover:bg-emerald-500/10 dark:bg-[#a5d391]/5 dark:group-hover:bg-[#a5d391]/10"></div>
-                            <div className="relative mb-8 flex w-full items-start justify-between">
-                                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-700/10 bg-gradient-to-br from-emerald-50 to-sky-50 text-emerald-800 transition-transform duration-300 group-hover:scale-105 dark:border-[#a5d391]/20 dark:from-[#a5d391]/15 dark:to-sky-400/10 dark:text-[#a5d391]">
-                                    <span className="material-symbols-outlined text-[30px]">{service.icon}</span>
-                                </div>
-                                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 transition-all group-hover:border-emerald-700 group-hover:bg-emerald-700 group-hover:text-white dark:border-white/10 dark:bg-white/5 dark:text-white/55 dark:group-hover:border-[#a5d391] dark:group-hover:bg-[#a5d391] dark:group-hover:text-[#080b12]">
-                                    <ArrowRight className="h-4 w-4 transition-transform group-hover:-rotate-45" />
+                            <div className="flex items-center justify-between">
+                                <span className="font-hero-display text-4xl font-bold tracking-tight text-emerald-800/20 transition-colors group-hover:text-emerald-700/40 dark:text-[#a5d391]/20 dark:group-hover:text-[#a5d391]/45">
+                                    {String(idx + 1).padStart(2, '0')}
                                 </span>
+                                <div className="flex items-center gap-3">
+                                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-700/10 bg-gradient-to-br from-emerald-50 to-sky-50 text-emerald-800 transition-transform duration-300 group-hover:rotate-[-4deg] group-hover:scale-105 dark:border-[#a5d391]/20 dark:from-[#a5d391]/15 dark:to-sky-400/10 dark:text-[#a5d391]">
+                                        <span className="material-symbols-outlined text-[28px]">{service.icon}</span>
+                                    </div>
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/80 text-slate-500 transition-all group-hover:border-emerald-700 group-hover:bg-emerald-700 group-hover:text-white dark:border-white/10 dark:bg-white/5 dark:text-white/55 dark:group-hover:border-[#a5d391] dark:group-hover:bg-[#a5d391] dark:group-hover:text-[#080b12]">
+                                        <ArrowRight className="h-4 w-4 transition-transform group-hover:-rotate-45" />
+                                    </span>
+                                </div>
                             </div>
+                            <div className="my-6 h-px w-full bg-gradient-to-r from-emerald-700/20 via-slate-200 to-transparent dark:from-[#a5d391]/25 dark:via-white/10"></div>
                             <div className="relative mt-auto">
-                                <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-800/65 dark:text-[#a5d391]/60">
-                                    {String(idx + 1).padStart(2, '0')} / Service
+                                <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-800/60 dark:text-[#a5d391]/60">
+                                    Service {String(idx + 1).padStart(2, '0')}
                                 </span>
                                 <h3 className="text-xl font-bold leading-snug text-slate-950 transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-[#a5d391]">
                                     {service.title}

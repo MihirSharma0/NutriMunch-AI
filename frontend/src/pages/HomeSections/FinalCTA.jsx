@@ -37,16 +37,16 @@ const FinalCTA = () => {
             };
 
     return (
-        <section className="py-20 relative z-20">
+        <section className="py-6 relative z-20">
             <div className="max-w-6xl mx-auto px-4 sm:px-8">
-                <div className="bg-gradient-to-r from-primary to-primary-container rounded-[3rem] p-6 sm:p-10 md:p-20 text-center relative overflow-hidden shadow-2xl shadow-primary/20">
+                <div className="bg-gradient-to-r from-primary to-primary-container rounded-[3rem] px-6 py-6 sm:px-10 sm:py-8 md:px-20 md:py-12 text-center relative overflow-hidden shadow-2xl shadow-primary/20">
                     <div className="absolute inset-0 bg-[url('/meal-plate.png')] bg-cover bg-center opacity-10 mix-blend-overlay pointer-events-none"></div>
 
                     <div className="relative z-10">
-                        <h2 className="font-hero-display text-4xl md:text-6xl font-black text-[#080b12] mb-6 tracking-tight">
+                        <h2 className="font-hero-display text-4xl md:text-6xl font-black text-[#080b12] mb-4 tracking-tight">
                             {ctaContent.title}
                         </h2>
-                        <p className="text-[#080b12]/80 font-medium text-lg md:text-xl max-w-2xl mx-auto mb-10">
+                        <p className="text-[#080b12]/80 font-medium text-lg md:text-xl max-w-2xl mx-auto mb-6">
                             {ctaContent.description}
                         </p>
 
