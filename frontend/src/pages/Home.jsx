@@ -202,7 +202,7 @@ const Home = () => {
                     {/* Right: UI Card & Text */}
                     <div
                         onClick={() => navigate(roleContent.path)}
-                        className="col-span-12 md:col-span-4 flex items-center gap-6 justify-start md:justify-end cursor-pointer group hover:opacity-90 transition-all"
+                        className="col-span-12 md:col-span-4 flex items-center gap-6 justify-start md:justify-end md:self-start cursor-pointer group hover:opacity-90 transition-all"
                     >
                         <div className="w-20 h-20 bg-slate-100 dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-2xl relative shadow-md dark:shadow-2xl shrink-0 backdrop-blur-xl flex items-center justify-center group-hover:border-emerald-600 dark:group-hover:border-[#a5d391]/50 group-hover:shadow-[0_0_20px_rgba(165,211,145,0.2)] transition-all">
                             <span className="material-symbols-outlined text-3xl text-emerald-700 dark:text-[#a5d391] group-hover:scale-110 transition-transform duration-300" aria-hidden="true">{roleContent.icon}</span>
