@@ -168,25 +168,26 @@ const Home = () => {
                 {/* Bottom Info Grid */}
                 <div className={`grid grid-cols-12 gap-6 sm:gap-8 md:gap-12 items-end ${isStaffHome ? 'mb-40 md:mb-56' : 'mb-12 md:mb-20'}`}>
 
-                    {/* Left: Avatars */}
+                    {/* Left: Profile icon */}
                     <div className="col-span-12 md:col-span-3 space-y-4">
-                        <div className="flex -space-x-4">
-                            <div className="w-12 h-12 rounded-full border-2 border-[#080b12] overflow-hidden shadow-lg relative z-30">
-                                <img src="/miniAvatar-1.png" alt="User" className="w-full h-full object-cover" onError={(e) => { if (!e.currentTarget.src.endsWith('/pending_avatar.png')) e.currentTarget.src = '/pending_avatar.png'; }} />
-                            </div>
-                            <div className="w-12 h-12 rounded-full border-2 border-[#080b12] overflow-hidden shadow-lg relative z-20">
-                                <img src="/miniAvatar-2.png" alt="User" className="w-full h-full object-cover" onError={(e) => { if (!e.currentTarget.src.endsWith('/pending_avatar.png')) e.currentTarget.src = '/pending_avatar.png'; }} />
-                            </div>
-                            <div className="w-12 h-12 rounded-full border-2 border-[#080b12] overflow-hidden shadow-lg relative z-10">
-                                <img src="/miniAvatar-3.png" alt="User" className="w-full h-full object-cover" onError={(e) => { if (!e.currentTarget.src.endsWith('/pending_avatar.png')) e.currentTarget.src = '/pending_avatar.png'; }} />
+                        <div className="flex">
+                            <div className="flex -space-x-3" aria-label="User profiles">
+                                {[1, 2, 3].map((person) => (
+                                    <div key={person} className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#080b12] bg-slate-100 text-emerald-700 shadow-lg dark:bg-white/10 dark:text-[#a5d391]">
+                                        <span className="material-symbols-outlined text-2xl" aria-hidden="true">person</span>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                         <div>
                             <div className="text-emerald-700 dark:text-[#a5d391] text-[10px] font-black tracking-[0.2em] flex items-center gap-2 uppercase mb-1 drop-shadow-[0_0_4px_rgba(165,211,145,0.3)]">
-                                <span className="w-1.5 h-1.5 bg-emerald-600 dark:bg-[#a5d391] rounded-full animate-pulse"></span>
+                                <span className="material-symbols-outlined text-sm" aria-hidden="true">health_and_safety</span>
                                 Precision Health
                             </div>
-                            <div className="text-slate-600 dark:text-white/40 text-sm font-medium tracking-wide">Real-time AI Adaptation</div>
+                            <div className="text-slate-600 dark:text-white/40 text-sm font-medium tracking-wide flex items-center gap-2">
+                                <span className="material-symbols-outlined text-base" aria-hidden="true">auto_awesome</span>
+                                Real-time AI Adaptation
+                            </div>
                         </div>
                     </div>
 
@@ -203,14 +204,12 @@ const Home = () => {
                         onClick={() => navigate(roleContent.path)}
                         className="col-span-12 md:col-span-4 flex items-center gap-6 justify-start md:justify-end cursor-pointer group hover:opacity-90 transition-all"
                     >
-                        <div className="w-20 h-20 bg-slate-100 dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-2xl overflow-hidden relative shadow-md dark:shadow-2xl shrink-0 backdrop-blur-xl group-hover:border-emerald-600 dark:group-hover:border-[#a5d391]/50 group-hover:shadow-[0_0_20px_rgba(165,211,145,0.2)] transition-all">
-                            <img src="/role-card.png" alt="UI" className="w-full h-full object-cover opacity-60 group-hover:scale-110 transition-transform duration-700"/>
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <span className="material-symbols-outlined text-slate-800 dark:text-white text-2xl drop-shadow-[0_0_12px_rgba(255,255,255,0.7)] group-hover:text-emerald-700 dark:group-hover:text-[#a5d391] transition-all">{roleContent.icon}</span>
-                            </div>
+                        <div className="w-20 h-20 bg-slate-100 dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-2xl relative shadow-md dark:shadow-2xl shrink-0 backdrop-blur-xl flex items-center justify-center group-hover:border-emerald-600 dark:group-hover:border-[#a5d391]/50 group-hover:shadow-[0_0_20px_rgba(165,211,145,0.2)] transition-all">
+                            <span className="material-symbols-outlined text-3xl text-emerald-700 dark:text-[#a5d391] group-hover:scale-110 transition-transform duration-300" aria-hidden="true">{roleContent.icon}</span>
                         </div>
-                        <div className="text-slate-800 dark:text-white text-[15px] leading-snug group-hover:text-emerald-700 dark:group-hover:text-[#a5d391] transition-colors">
-                            {roleContent.action} <strong className="font-semibold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-[#a5d391]">➔</strong>
+                        <div className="flex items-center gap-2 text-slate-800 dark:text-white text-[15px] leading-snug group-hover:text-emerald-700 dark:group-hover:text-[#a5d391] transition-colors">
+                            <span>{roleContent.action}</span>
+                            <span className="material-symbols-outlined text-lg transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
                         </div>
                     </div>
 
