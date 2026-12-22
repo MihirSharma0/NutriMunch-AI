@@ -266,9 +266,9 @@ const MobileBottomNav = () => {
             {/* Subfeature Slide-Up Sheet Overlay */}
             {activeOverlay !== null && navItems[activeOverlay]?.subMenu && (
                 <>
-                    {/* Dark frosted backdrop */}
+                    {/* Transparent backdrop keeps outside-click dismissal without obscuring the page */}
                     <div
-                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70] lg:hidden transition-opacity duration-200"
+                        className="fixed inset-0 bg-transparent z-[70] lg:hidden"
                         onClick={() => setActiveOverlay(null)}
                     />
                     {/* Overlay Sheet anchored above the floating bottom pill */}

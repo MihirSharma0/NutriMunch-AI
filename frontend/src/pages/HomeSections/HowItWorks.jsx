@@ -37,48 +37,42 @@ const HowItWorks = () => {
     ];
 
     return (
-        <section className="relative z-20 mx-auto max-w-7xl px-4 py-16 sm:px-8 sm:py-24">
-            <div className="mb-12 max-w-2xl sm:mb-16">
-                <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-700/15 bg-emerald-700/5 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-emerald-800 dark:border-[#a5d391]/20 dark:bg-[#a5d391]/10 dark:text-[#a5d391]">
-                    <span className="material-symbols-outlined text-sm">route</span>
-                    Your journey
-                </span>
-                <h2 className="font-hero-display text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl lg:text-5xl">
-                    A clearer path to healthier habits
+        <section className="relative z-20 mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-8 sm:pt-8 sm:pb-24">
+            <div className="mb-10 max-w-4xl sm:mb-14">
+                <h2 className="font-hero-display text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 dark:text-white sm:text-5xl lg:text-6xl">
+                    Build Healthier Habits
+                    <span className="mt-1 block">
+                        with <span className="text-emerald-700 dark:text-[#a5d391] italic">Personalized Nutrition</span>
+                    </span>
                 </h2>
-                <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 dark:text-white/60 sm:text-lg">
-                    Start with your profile, use the tools that fit your needs, and build steady progress at your own pace.
-                </p>
             </div>
 
-            <div className="relative grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="absolute left-[12.5%] right-[12.5%] top-8 hidden h-px bg-gradient-to-r from-emerald-300 via-slate-200 to-sky-300 dark:from-emerald-500/30 dark:via-white/10 dark:to-sky-500/30 xl:block"></div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {steps.map((step, idx) => (
                     <article
                         key={step.num}
-                        className="group relative z-10 flex min-h-[250px] flex-col rounded-3xl border border-slate-200/90 bg-white/90 p-6 shadow-[0_16px_38px_-28px_rgba(15,23,42,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-600/30 hover:shadow-[0_24px_48px_-30px_rgba(16,120,75,0.35)] dark:border-white/10 dark:bg-[#0d121c]/90 dark:shadow-[0_18px_40px_-30px_rgba(0,0,0,0.9)] dark:hover:border-[#a5d391]/30 sm:p-7"
+                        className="group relative flex min-h-[270px] flex-col overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white/80 p-6 shadow-[0_16px_38px_-28px_rgba(15,23,42,0.3)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-emerald-600/35 hover:bg-white hover:shadow-[0_24px_48px_-30px_rgba(16,120,75,0.3)] dark:border-white/10 dark:bg-[#0d121c]/75 dark:shadow-[0_18px_40px_-30px_rgba(0,0,0,0.9)] dark:hover:border-[#a5d391]/30 dark:hover:bg-[#0d121c] sm:p-7"
                     >
-                        <div className="mb-8 flex items-center justify-between">
-                            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-700/10 bg-gradient-to-br from-emerald-50 to-sky-50 text-emerald-800 transition-transform duration-300 group-hover:scale-105 dark:border-[#a5d391]/20 dark:from-[#a5d391]/15 dark:to-sky-400/10 dark:text-[#a5d391]">
-                                <span className="material-symbols-outlined text-3xl">{step.icon}</span>
-                            </div>
-                            <span className="rounded-full border border-emerald-700/15 bg-emerald-700/5 px-3 py-1.5 font-mono text-xs font-bold tracking-wider text-emerald-800 dark:border-[#a5d391]/20 dark:bg-[#a5d391]/10 dark:text-[#a5d391]">
-                                STEP {step.num}
+                        <div className="flex items-center justify-between">
+                            <span className="font-hero-display text-4xl font-bold tracking-tight text-emerald-800/20 transition-colors group-hover:text-emerald-700/40 dark:text-[#a5d391]/20 dark:group-hover:text-[#a5d391]/45">
+                                {step.num}
                             </span>
+                            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-700/10 bg-gradient-to-br from-emerald-50 to-sky-50 text-emerald-800 transition-transform duration-300 group-hover:rotate-[-4deg] group-hover:scale-105 dark:border-[#a5d391]/20 dark:from-[#a5d391]/15 dark:to-sky-400/10 dark:text-[#a5d391]">
+                                <span className="material-symbols-outlined text-[28px]">{step.icon}</span>
+                            </div>
                         </div>
+                        <div className="my-6 h-px w-full bg-gradient-to-r from-emerald-700/20 via-slate-200 to-transparent dark:from-[#a5d391]/25 dark:via-white/10"></div>
                         <div className="mt-auto">
+                            <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-800/60 dark:text-[#a5d391]/60">
+                                Step {String(idx + 1).padStart(2, '0')}
+                            </span>
                             <h3 className="text-xl font-bold leading-snug text-slate-950 transition-colors group-hover:text-emerald-800 dark:text-white dark:group-hover:text-[#a5d391]">
                                 {step.title}
                             </h3>
-                            <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-white/60">
+                            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-white/60">
                                 {step.desc}
                             </p>
                         </div>
-                        {idx < steps.length - 1 && (
-                            <span className="material-symbols-outlined absolute -bottom-3 left-1/2 z-20 hidden -translate-x-1/2 rounded-full border border-slate-200 bg-white px-1 text-slate-400 dark:border-white/10 dark:bg-[#0d121c] dark:text-white/40 xl:block">
-                                arrow_forward
-                            </span>
-                        )}
                     </article>
                 ))}
             </div>
