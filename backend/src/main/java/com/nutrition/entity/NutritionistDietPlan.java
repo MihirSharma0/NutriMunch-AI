@@ -50,7 +50,7 @@ public class NutritionistDietPlan {
     @Column(nullable = false)
     private String title;
 
-    @Column(name = "payload_json", nullable = false, columnDefinition = "LONGTEXT")
+    @Column(name = "payload_json", nullable = false, columnDefinition = "TEXT")
     private String payloadJson;
 
     /** Soft delete keeps imported targets and tracking history untouched. */

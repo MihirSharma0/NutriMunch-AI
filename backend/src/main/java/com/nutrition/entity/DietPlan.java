@@ -39,7 +39,7 @@ public class DietPlan {
     @Column(name = "water_target_liters")
     private Double waterTargetLiters;
 
-    @Column(name = "meals_json", columnDefinition = "LONGTEXT")
+    @Column(name = "meals_json", columnDefinition = "TEXT")
     private String mealsJson; 
 
     @CreationTimestamp
