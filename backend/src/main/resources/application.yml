@@ -4,10 +4,10 @@ spring:
   config:
     import: optional:file:.env[.properties],optional:file:./backend/.env[.properties]
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/nutrition_db?createDatabaseIfNotExist=true&autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true}
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:password}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/nutrimunch_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
     hikari:
       pool-name: nutrimunch-pool
       maximum-pool-size: 50
@@ -26,7 +26,6 @@ spring:
     properties:
       hibernate:
         format_sql: false
-        dialect: org.hibernate.dialect.MySQLDialect
   flyway:
     enabled: false
 
