@@ -45,6 +45,7 @@ public class AppointmentService {
     private final NotificationService notificationService;
     private final ConversationRepository conversationRepository;
     private final ConsultationLifecycleService consultationLifecycleService;
+    private final ConsultationPricingService consultationPricingService;
 
     private static final String USER_APPOINTMENTS_PATH = "/appointments";
     private static final String NUTRITIONIST_SCHEDULE_PATH = "/dashboard/nutritionist/schedule";
@@ -150,24 +151,9 @@ public class AppointmentService {
                     "Choose a registered nutritionist for this consultation");
         }
 
-        // Calculate session fee
-        BigDecimal fee = dto.getSessionFee();
-        if (fee == null || fee.compareTo(BigDecimal.ZERO) <= 0) {
-            if (nutritionist != null) {
-                Optional<NutritionistProfile> profOpt = nutritionistProfileRepository.findByUserId(nutritionist.getId());
-                if (profOpt.isPresent() && profOpt.get().getConsultationFee() != null) {
-                    try {
-                        String clean = profOpt.get().getConsultationFee().replaceAll("[^0-9.]", "");
-                        if (!clean.isEmpty()) {
-                            fee = new BigDecimal(clean);
-                        }
-                    } catch (Exception ignored) {}
-                }
-            }
-        }
-        if (fee == null || fee.compareTo(BigDecimal.ZERO) <= 0) {
-            fee = new BigDecimal("500.00");
-        }
+        // Always enforce the authoritative consultation fee configured by the nutritionist;
+        // never trust a client-supplied sessionFee to lower the charge.
+        BigDecimal fee = consultationPricingService.verifyAndResolveFee(nutritionist, dto.getSessionFee());
 
         Wallet userWallet = walletService.getOrCreateWalletWithLock(user);
         BigDecimal currentBalance = userWallet.getBalance() != null ? userWallet.getBalance() : BigDecimal.ZERO;

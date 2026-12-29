@@ -1,5 +1,6 @@
 package com.nutrition.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -17,6 +18,7 @@ import java.util.Map;
 Wraps JavaMailSender to execute asynchronous SMTP email delivery.
  */
 @Service
+@Slf4j
 public class MailService {
     
     @Value("${app.frontend.login-url}")
@@ -71,7 +73,7 @@ public class MailService {
             HttpEntity<Map<String, String>> request = new HttpEntity<>(body, headers);
             restTemplate.postForEntity(scriptUrl, request, String.class);
         } catch (Exception e) {
-            System.err.println("Failed to send Mail Webhook (" + type + "): " + e.getMessage());
+            log.warn("Failed to send Mail Webhook ({}): {}", type, e.getMessage());
         }
     }
 }

@@ -7,7 +7,15 @@ import com.nutrition.repository.NutritionistProfileRepository;
 import com.nutrition.repository.UserProfileRepository;
 import com.nutrition.repository.UserRepository;
 import com.nutrition.repository.NutritionistDietPlanRepository;
+import com.nutrition.dto.AdminAllocateRequest;
+import com.nutrition.dto.AdminResetPasswordRequest;
+import com.nutrition.dto.PageResponse;
+import com.nutrition.dto.SqlQueryRequest;
 import com.nutrition.dto.UserProfileDto;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import com.nutrition.security.CustomUserDetails;
 import com.nutrition.service.UserProfileService;
 import com.nutrition.service.SystemSettingService;
@@ -199,21 +207,35 @@ public class AdminController {
     }
 
     /**
-     * Standard single users endpoint. Returns all accounts when {@code role} is omitted,
-     * or filters to {@code USER}, {@code NUTRITIONIST}, or {@code ADMIN}.
+     * Standard single users endpoint. Supports optional {@code role}, {@code page}, and {@code size}.
+     * Returns a {@link PageResponse} when pagination params are passed, or the full list otherwise.
      */
     @GetMapping("/users")
-    public ResponseEntity<List<User>> getAllUsers(@RequestParam(value = "role", required = false) String roleParam) {
+    public ResponseEntity<?> getAllUsers(
+            @RequestParam(value = "role", required = false) String roleParam,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
+        Role role = null;
         if (roleParam != null && !roleParam.isBlank()) {
-            Role role;
             try {
                 role = Role.valueOf(roleParam.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException ex) {
                 throw new IllegalArgumentException("Invalid role filter: " + roleParam);
             }
-            return ResponseEntity.ok(userRepository.findByRole(role));
         }
-        return ResponseEntity.ok(userRepository.findAll());
+
+        if (page != null || size != null) {
+            int safePage = Math.max(0, page != null ? page : 0);
+            int safeSize = Math.max(1, Math.min(size != null ? size : 20, 100));
+            PageRequest pageRequest = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "id"));
+            Page<User> resultPage = (role != null)
+                    ? userRepository.findByRole(role, pageRequest)
+                    : userRepository.findAll(pageRequest);
+            return ResponseEntity.ok(PageResponse.from(resultPage));
+        }
+
+        List<User> list = (role != null) ? userRepository.findByRole(role) : userRepository.findAll();
+        return ResponseEntity.ok(list);
     }
 
     @GetMapping("/nutritionists")
@@ -319,12 +341,12 @@ public class AdminController {
     }
 
     @PostMapping("/users/{id}/reset-password")
-    public ResponseEntity<Map<String, String>> resetUserPassword(@org.springframework.security.core.annotation.AuthenticationPrincipal com.nutrition.security.CustomUserDetails adminDetails, @PathVariable Long id, @RequestBody Map<String, String> body) {
-        String newPassword = body.get("newPassword");
-        if (newPassword == null || newPassword.length() < 6) {
-            return ResponseEntity.badRequest().body(Map.of("message", "New password must be at least 6 characters long"));
-        }
-        User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
+    public ResponseEntity<Map<String, String>> resetUserPassword(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @Valid @RequestBody AdminResetPasswordRequest body) {
+        String newPassword = body.getNewPassword();
+        User user = userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found"));
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setVerified(true);
         user.setOtpCode(null);
@@ -380,10 +402,6 @@ public class AdminController {
         verificationTokenRepository.deleteByUser_Id(id);
         passwordResetTokenRepository.deleteByUser_Id(id);
         walletRepository.deleteByUserId(id);
-
-        if (userEmail != null) {
-            DietPlanController.purgePlansByAuthor(id, userEmail);
-        }
 
         nutritionistProfileRepository.findByUserId(id).ifPresent(nutritionistProfileRepository::delete);
         userProfileRepository.findByUserId(id).ifPresent(userProfileRepository::delete);
@@ -481,14 +499,14 @@ public class AdminController {
     @PostMapping("/query")
     public ResponseEntity<Map<String, Object>> executeSqlQuery(
             @AuthenticationPrincipal CustomUserDetails adminDetails,
-            @RequestBody Map<String, String> body) {
+            @Valid @RequestBody SqlQueryRequest body) {
         if (!sqlConsoleEnabled) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                     "success", false,
                     "error", "SQL Console is disabled on this environment."));
         }
 
-        String rawQuery = body.get("query");
+        String rawQuery = body.getQuery();
         if (rawQuery == null || rawQuery.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
@@ -587,18 +605,14 @@ public class AdminController {
      */
     @PostMapping("/allocate")
     public ResponseEntity<Map<String, Object>> allocateFunds(
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.nutrition.security.CustomUserDetails userDetails,
-            @RequestBody Map<String, Object> payload) {
-        Long recipientId = payload.get("recipientId") != null
-                ? Long.valueOf(payload.get("recipientId").toString())
-                : (payload.get("receiver_id") != null ? Long.valueOf(payload.get("receiver_id").toString()) : null);
-        java.math.BigDecimal amount = payload.get("amount") != null
-                ? new java.math.BigDecimal(payload.get("amount").toString())
-                : java.math.BigDecimal.ZERO;
-        String notes = payload.get("notes") != null ? payload.get("notes").toString() : null;
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Valid @RequestBody AdminAllocateRequest payload) {
+        Long recipientId = payload.resolveRecipientId();
+        BigDecimal amount = payload.getAmount();
+        String notes = payload.getNotes();
 
-        if (recipientId == null || amount.compareTo(java.math.BigDecimal.ZERO) <= 0) {
-            return ResponseEntity.badRequest().body(Map.of("message", "recipientId and positive amount are required"));
+        if (recipientId == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "recipientId is required"));
         }
 
         Long adminId = (userDetails != null && userDetails.getId() != null) ? userDetails.getId() : null;

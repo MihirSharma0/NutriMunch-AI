@@ -34,15 +34,6 @@ public class DietPlanController {
     private final WalletSseService walletSseService;
 
     /**
-     * Retained for the admin user-deletion flow. Published plans now live in the
-     * database with an ON DELETE CASCADE author foreign key, so there is no
-     * in-memory registry left to purge.
-     */
-    public static void purgePlansByAuthor(Long userId, String email) {
-        // No-op: ownership is enforced by fk_ndp_nutritionist.
-    }
-
-    /**
      * Handles request to get my diet plans.
      */
     @GetMapping("/me")
@@ -63,26 +54,17 @@ public class DietPlanController {
     }
 
     /**
-     * Handles request to generate mock diet plan.
+     * Saves a personal or AI-generated diet plan to the authenticated user's account.
      */
-    @PostMapping("/me/generate-mock")
-    public ResponseEntity<DietPlanDto> generateMockDietPlan(
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody DietPlanDto dto) {
-        return ResponseEntity.ok(dietPlanService.generateMockDietPlan(userDetails.getId(), dto));
-    }
-
-    /**
-     * Handles request to save ai diet plan.
-     */
-    @PostMapping("/me/save-ai")
-    public ResponseEntity<DietPlanDto> saveAiDietPlan(
+    @PostMapping("/me")
+    public ResponseEntity<DietPlanDto> savePersonalDietPlan(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestBody DietPlanDto dto) {
         if (userDetails == null) {
             return ResponseEntity.status(401).build();
         }
-        return ResponseEntity.ok(dietPlanService.generateMockDietPlan(userDetails.getId(), dto));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(dietPlanService.generateMockDietPlan(userDetails.getId(), dto));
     }
 
     /**
@@ -191,13 +173,6 @@ public class DietPlanController {
         response.put("deletedId", id);
         response.put("message", "Diet plan removed from the published registry.");
         return ResponseEntity.ok(response);
-    }
-
-    @DeleteMapping("/deploy/{id}")
-    public ResponseEntity<Map<String, Object>> deleteDeployedPlan(
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable String id) {
-        return deleteDietPlan(userDetails, id);
     }
 
     /**

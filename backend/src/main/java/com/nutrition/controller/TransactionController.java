@@ -1,5 +1,6 @@
 package com.nutrition.controller;
 
+import com.nutrition.dto.PageResponse;
 import com.nutrition.entity.Role;
 import com.nutrition.security.CustomUserDetails;
 import com.nutrition.service.WalletService;
@@ -14,7 +15,7 @@ import java.util.Map;
 
 /**
  * Financial Transaction Ledger Controller.
-Exposes endpoints for querying double-entry wallet transactions and consultation audit logs.
+ * Single canonical endpoint for wallet transactions and audit logs, with optional pagination.
  */
 @RestController
 @RequestMapping("/api/transactions")
@@ -23,31 +24,33 @@ public class TransactionController {
 
     private final WalletService walletService;
 
-    /**
-     * STEP 4: Transaction History API (GET /api/transactions)
-     * Fetches all ledger records tied to the authenticated user/nutritionist/admin.
-     */
     @GetMapping
-    public ResponseEntity<List<Map<String, Object>>> getTransactions(
+    public ResponseEntity<?> getTransactions(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestParam(value = "userId", required = false) Long queryUserId) {
+            @RequestParam(value = "userId", required = false) Long queryUserId,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
 
         if (userDetails == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        Role role = userDetails.getUser().getRole();
+        Role role = userDetails.getRole();
         Long myId = userDetails.getId();
 
-        // Admin can optionally query all or query a specific user
+        List<Map<String, Object>> list;
         if (role == Role.ADMIN) {
-            if (queryUserId != null) {
-                return ResponseEntity.ok(walletService.getUserTransactionHistory(queryUserId));
-            }
-            return ResponseEntity.ok(walletService.getAllTransactionsLedger());
+            list = (queryUserId != null)
+                    ? walletService.getUserTransactionHistory(queryUserId)
+                    : walletService.getAllTransactionsLedger();
+        } else {
+            list = walletService.getUserTransactionHistory(myId);
         }
 
-        // Standard user or nutritionist: always scope strictly to self
-        return ResponseEntity.ok(walletService.getUserTransactionHistory(myId));
+        if (page != null || size != null) {
+            return ResponseEntity.ok(PageResponse.slice(
+                    list, page != null ? page : 0, size != null ? size : 20));
+        }
+        return ResponseEntity.ok(list);
     }
 }

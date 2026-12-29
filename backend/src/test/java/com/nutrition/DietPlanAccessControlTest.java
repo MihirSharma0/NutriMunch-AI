@@ -1,5 +1,6 @@
 package com.nutrition;
 
+import com.nutrition.config.RateLimitFilter;
 import com.nutrition.controller.DietPlanController;
 import com.nutrition.dto.DietPlanDto;
 import com.nutrition.entity.Role;
@@ -33,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** HTTP-level checks for the diet-plan visibility / access-control rules. */
 @WebMvcTest(DietPlanController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, RateLimitFilter.class})
 class DietPlanAccessControlTest {
 
     @Autowired private MockMvc mockMvc;

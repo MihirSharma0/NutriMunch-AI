@@ -9,8 +9,8 @@ import { EMAIL_REGEX, getEmailError } from './emailValidation';
 
 export { EMAIL_REGEX, getEmailError };
 
-/** Backend RegisterRequest: @Size(min = 6, max = 40) on password. */
-export const PASSWORD_MIN_LENGTH = 6;
+/** Backend RegisterRequest / ResetPasswordRequest / ChangePasswordRequest: @Size(min = 8, max = 40). */
+export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 40;
 
 /** Name / free-text caps mirroring the backend DTO limits. */

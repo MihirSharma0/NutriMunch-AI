@@ -1,5 +1,6 @@
 package com.nutrition;
 
+import com.nutrition.config.RateLimitFilter;
 import com.nutrition.controller.WalletController;
 import com.nutrition.entity.Role;
 import com.nutrition.entity.User;
@@ -33,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** HTTP-level access-control tests for wallet balance and stream token handling. */
 @WebMvcTest(WalletController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, RateLimitFilter.class})
 class WalletAccessControlTest {
 
     @Autowired private MockMvc mockMvc;

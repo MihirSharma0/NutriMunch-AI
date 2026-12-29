@@ -42,8 +42,11 @@ const UserManagement = () => {
     const fetchUsers = async () => {
         setLoading(true);
         try {
-            const response = await api.get('/admin/users');
-            setUsers(response.data);
+            const response = await api.get('/admin/users', { params: { page: 0, size: 100 } });
+            const data = Array.isArray(response.data)
+                ? response.data
+                : (Array.isArray(response.data?.content) ? response.data.content : []);
+            setUsers(data);
         } catch (error) {
             console.error("Error fetching users", error);
         } finally {
@@ -169,8 +172,8 @@ const UserManagement = () => {
 
     const handleResetPassword = async (e) => {
         e.preventDefault();
-        if (!newPassword.trim() || newPassword.length < 6) {
-            setResetError("Password must be at least 6 characters long.");
+        if (!newPassword.trim() || newPassword.length < 8) {
+            setResetError("Password must be at least 8 characters long.");
             return;
         }
 

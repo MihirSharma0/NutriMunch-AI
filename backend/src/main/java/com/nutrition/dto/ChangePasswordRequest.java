@@ -14,6 +14,6 @@ public class ChangePasswordRequest {
     private String currentPassword;
 
     @NotBlank
-    @Size(min = 6, max = 40)
+    @Size(min = 8, max = 40, message = "New password must be between 8 and 40 characters.")
     private String newPassword;
 }

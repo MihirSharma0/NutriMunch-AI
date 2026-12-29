@@ -544,7 +544,7 @@ const AiDietGenerator = () => {
 
     // REGULAR USER ROLE: Save to personal user account
     try {
-      await api.post('/diet-plans/me/save-ai', {
+      await api.post('/diet-plans/me', {
         generatedDate: new Date().toISOString().slice(0, 10),
         totalCalories: planTargets.calories,
         proteinG: planTargets.protein,

@@ -165,14 +165,17 @@ const Navbar = () => {
                 return;
             }
             const [listResult, countResult, chatResult] = await Promise.allSettled([
-                api.get('/notifications/me'),
+                api.get('/notifications/me', { params: { page: 0, size: 50 } }),
                 api.get('/notifications/unread-count'),
                 api.get('/conversations/unread'),
             ]);
             if (cancelled) return;
 
             if (listResult.status === 'fulfilled') {
-                const items = (listResult.value.data || []).map((n) => ({
+                const rawNotifs = Array.isArray(listResult.value.data)
+                    ? listResult.value.data
+                    : (Array.isArray(listResult.value.data?.content) ? listResult.value.data.content : []);
+                const items = rawNotifs.map((n) => ({
                     id: n.id,
                     title: n.title,
                     message: n.message,

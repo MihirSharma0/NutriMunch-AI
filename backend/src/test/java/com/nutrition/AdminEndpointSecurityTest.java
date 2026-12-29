@@ -1,5 +1,6 @@
 package com.nutrition;
 
+import com.nutrition.config.RateLimitFilter;
 import com.nutrition.controller.AdminController;
 import com.nutrition.entity.Role;
 import com.nutrition.entity.User;
@@ -39,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** HTTP-level security and contract tests for administrative endpoints. */
 @WebMvcTest(AdminController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, RateLimitFilter.class})
 class AdminEndpointSecurityTest {
 
     @Autowired private MockMvc mockMvc;

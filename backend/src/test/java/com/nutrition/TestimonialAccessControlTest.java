@@ -1,5 +1,6 @@
 package com.nutrition;
 
+import com.nutrition.config.RateLimitFilter;
 import com.nutrition.controller.TestimonialController;
 import com.nutrition.entity.Role;
 import com.nutrition.entity.Testimonial;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** HTTP-level privacy, visibility, and response-header checks for testimonials. */
 @WebMvcTest(TestimonialController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, RateLimitFilter.class})
 class TestimonialAccessControlTest {
 
     @Autowired private MockMvc mockMvc;

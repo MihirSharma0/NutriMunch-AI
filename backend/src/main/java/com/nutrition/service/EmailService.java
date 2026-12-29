@@ -1,5 +1,6 @@
 package com.nutrition.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -17,6 +18,7 @@ import java.util.Map;
 Dispatches templated email notifications including verification OTPs, appointment confirmations, and password reset links.
  */
 @Service
+@Slf4j
 public class EmailService {
 
     @Value("${app.frontend.login-url}")
@@ -52,7 +54,7 @@ public class EmailService {
             restTemplate.postForEntity(scriptUrl, request, String.class);
         } catch (Exception e) {
             // Log the error but do not throw to prevent disrupting the registration flow
-            System.err.println("Failed to send OTP webhook: " + e.getMessage());
+            log.warn("Failed to send OTP webhook: {}", e.getMessage());
         }
     }
 
@@ -75,7 +77,7 @@ public class EmailService {
             HttpEntity<Map<String, String>> request = new HttpEntity<>(body, headers);
             restTemplate.postForEntity(scriptUrl, request, String.class);
         } catch (Exception e) {
-            System.err.println("Failed to send Account Verified webhook: " + e.getMessage());
+            log.warn("Failed to send Account Verified webhook: {}", e.getMessage());
         }
     }
 }
