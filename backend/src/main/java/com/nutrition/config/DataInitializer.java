@@ -8,6 +8,7 @@ import com.nutrition.repository.NutritionRuleRepository;
 import com.nutrition.repository.SystemSettingRepository;
 import com.nutrition.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,6 +23,7 @@ import java.util.Locale;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
@@ -54,7 +56,7 @@ public class DataInitializer implements CommandLineRunner {
             setting.setSettingKey("OTP_ENABLED");
             setting.setSettingValue("true");
             systemSettingRepository.save(setting);
-            System.out.println(">>> Initialized default system setting: OTP_ENABLED = true");
+            log.info("Initialized default system setting: OTP_ENABLED = true");
         }
     }
 
@@ -85,7 +87,7 @@ public class DataInitializer implements CommandLineRunner {
         seedRule("water_multiplier_liters_per_kg", 0.033, "Liters of water per kg of body weight");
         seedRule("fiber_grams_per_1000_kcal", 14.0, "Grams of fiber per 1000 calories");
 
-        System.out.println(">>> Seeded default clinical nutrition rules.");
+        log.info("Seeded default clinical nutrition rules.");
     }
 
     private void seedRule(String key, Double value, String description) {
@@ -100,7 +102,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private void initAdminAccount() {
         if (adminEmail == null || adminEmail.isBlank() || adminPassword == null || adminPassword.isBlank()) {
-            System.out.println(">>> Admin bootstrap skipped: ADMIN_EMAIL and ADMIN_PASSWORD must both be configured on the backend service.");
+            log.warn("Admin bootstrap skipped: ADMIN_EMAIL and ADMIN_PASSWORD must both be configured.");
             return;
         }
         createOrUpdateAdmin(adminEmail.trim().toLowerCase(Locale.ROOT), adminPassword);
@@ -129,13 +131,13 @@ public class DataInitializer implements CommandLineRunner {
             admin.setRole(Role.ADMIN);
             admin.setVerified(true);
             userRepository.save(admin);
-            System.out.println(">>> Created configured Admin account.");
+            log.info("Created configured Admin account.");
         } else {
             admin.setPasswordHash(passwordEncoder.encode(password));
             admin.setRole(Role.ADMIN);
             admin.setVerified(true);
             userRepository.save(admin);
-            System.out.println(">>> Updated configured Admin account credentials.");
+            log.info("Updated configured Admin account credentials.");
         }
     }
 }

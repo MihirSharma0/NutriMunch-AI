@@ -31,6 +31,7 @@ public class WalletService {
     private final RazorpayService razorpayService;
     private final WalletSseService walletSseService;
     private final NotificationService notificationService;
+    private final ConsultationPricingService consultationPricingService;
 
     /**
      * Executes get or create wallet operation.
@@ -767,7 +768,11 @@ public class WalletService {
                 .orElseThrow(() -> new RuntimeException("Sender user not found: " + senderUserId));
 
         User nutritionist = userRepository.findById(recipientNutritionistId)
-                .orElseThrow(() -> new RuntimeException("Nutritionist recipient not found: " + recipientNutritionistId));
+                .filter(candidate -> candidate.getRole() == Role.NUTRITIONIST)
+                .orElseThrow(() -> new IllegalArgumentException("Recipient must be a registered nutritionist: " + recipientNutritionistId));
+
+        // Enforce the nutritionist's configured consultation fee server-side.
+        servicePrice = consultationPricingService.verifyAndResolveFee(nutritionist, servicePrice);
 
         Wallet senderWallet = getOrCreateWalletWithLock(sender);
         Wallet nutritionistWallet = getOrCreateWalletWithLock(nutritionist);

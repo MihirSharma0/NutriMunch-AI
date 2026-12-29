@@ -1,6 +1,7 @@
 package com.nutrition.controller;
 
 import com.nutrition.dto.NotificationDto;
+import com.nutrition.dto.PageResponse;
 import com.nutrition.security.CustomUserDetails;
 import com.nutrition.service.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +26,18 @@ public class NotificationController {
      * Handles request to get my notifications.
      */
     @GetMapping("/me")
-    public ResponseEntity<List<NotificationDto>> getMyNotifications(@AuthenticationPrincipal CustomUserDetails userDetails) {
+    public ResponseEntity<?> getMyNotifications(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size) {
         Long userId = userDetails != null ? userDetails.getId() : null;
-        com.nutrition.entity.Role role = userDetails != null ? userDetails.getUser().getRole() : null;
-        return ResponseEntity.ok(notificationService.getNotificationsForUser(userId, role));
+        com.nutrition.entity.Role role = userDetails != null ? userDetails.getRole() : null;
+        List<NotificationDto> items = notificationService.getNotificationsForUser(userId, role);
+        if (page != null || size != null) {
+            return ResponseEntity.ok(PageResponse.slice(
+                    items, page != null ? page : 0, size != null ? size : 20));
+        }
+        return ResponseEntity.ok(items);
     }
 
     /**

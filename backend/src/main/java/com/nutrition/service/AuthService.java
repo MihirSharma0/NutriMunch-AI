@@ -17,6 +17,7 @@ import com.nutrition.entity.UserProfile;
 import com.nutrition.security.JwtUtils;
 import com.nutrition.dto.GoogleLoginRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -46,6 +47,7 @@ Handles user credential validation, password hashing, JWT token issuance, OTP ve
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     /** Expected, actionable credential outcomes (kept as they were before C1). */
@@ -337,7 +339,7 @@ public class AuthService {
             try {
                 emailService.sendOtpVerificationEmail(user.getEmail(), user.getFirstName(), otp);
             } catch (Exception e) {
-                System.err.println("Failed to send OTP email: " + e.getMessage());
+                log.warn("Failed to send OTP email: {}", e.getMessage());
             }
         } else {
             // Generate Verification Token
@@ -414,7 +416,7 @@ public class AuthService {
                     + (user.getLastName() != null && !user.getLastName().isBlank() ? " " + user.getLastName() : "");
             emailService.sendAccountVerifiedEmail(user.getEmail(), fullName);
         } catch (Exception e) {
-            System.err.println("Failed to send account verified email: " + e.getMessage());
+            log.warn("Failed to send account verified email: {}", e.getMessage());
         }
 
         String token = jwtUtils.generateTokenFromUsername(user.getEmail(), user.getRole().name(), user.getId());
@@ -439,7 +441,7 @@ public class AuthService {
             try {
                 emailService.sendOtpVerificationEmail(user.getEmail(), user.getFirstName(), otp);
             } catch (Exception e) {
-                System.err.println("Failed to resend OTP email: " + e.getMessage());
+                log.warn("Failed to resend OTP email: {}", e.getMessage());
             }
         }
     }
@@ -517,7 +519,7 @@ public class AuthService {
         try {
             Role parsed = Role.valueOf(requestedRole.trim().toUpperCase());
             if (parsed == Role.ADMIN) {
-                System.err.println("Rejected self-service ADMIN sign-up; assigning USER instead.");
+                log.warn("Rejected self-service ADMIN sign-up; assigning USER instead.");
                 return Role.USER;
             }
             return parsed;

@@ -65,16 +65,14 @@ const TransactionHistory = () => {
             const canonical = getCanonicalBalance();
             if (canonical !== null) setBalance(canonical);
 
-            // Fetch transactions (Try /api/transactions then fallback to /api/wallet/transactions)
+            // Fetch transactions from single canonical endpoint (supports optional ?page=&size=)
             let txList = [];
             try {
-                const txRes = await api.get('/transactions');
+                const txRes = await api.get('/transactions', { params: { page: 0, size: 100 } });
                 if (Array.isArray(txRes.data)) txList = txRes.data;
+                else if (Array.isArray(txRes.data?.content)) txList = txRes.data.content;
             } catch (err) {
-                const fallbackRes = await api.get('/wallet/transactions', {
-                    params: { userId: myId, email: myEmail }
-                }).catch(() => null);
-                if (Array.isArray(fallbackRes?.data)) txList = fallbackRes.data;
+                console.warn('Unable to load transactions:', err);
             }
 
             // If admin, merge with admin ledger if empty

@@ -111,39 +111,6 @@ public class WalletController {
         return ResponseEntity.ok(walletService.getWalletInfo(targetUserId));
     }
 
-    @GetMapping("/transactions")
-    public ResponseEntity<List<Map<String, Object>>> getMyTransactions(
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestParam(value = "userId", required = false) Long paramUserId,
-            @RequestParam(value = "email", required = false) String paramEmail) {
-
-        if (userDetails == null || userDetails.getId() == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        boolean isAdmin = userDetails.getRole() == Role.ADMIN;
-        Long targetUserId = userDetails.getId();
-
-        if (paramUserId != null && !paramUserId.equals(userDetails.getId())) {
-            if (!isAdmin) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-            targetUserId = paramUserId;
-        } else if (paramEmail != null && !paramEmail.isBlank()
-                && !paramEmail.trim().equalsIgnoreCase(userDetails.getUsername())) {
-            if (!isAdmin) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-            User u = userRepository.findByEmailIgnoreCase(paramEmail.trim()).orElse(null);
-            if (u == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-            }
-            targetUserId = u.getId();
-        }
-
-        return ResponseEntity.ok(walletService.getUserTransactionHistory(targetUserId));
-    }
-
     /**
      * Checkout Balance Validation & Precise Deduction ("Low Balance" Guard)
      */

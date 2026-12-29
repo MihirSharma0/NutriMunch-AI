@@ -27,6 +27,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Executes query to find by role.
      */
     java.util.List<User> findByRole(com.nutrition.entity.Role role);
+    org.springframework.data.domain.Page<User> findByRole(
+            com.nutrition.entity.Role role, org.springframework.data.domain.Pageable pageable);
     java.util.List<User> findByRoleIn(java.util.Collection<com.nutrition.entity.Role> roles);
     long countByRole(com.nutrition.entity.Role role);
 

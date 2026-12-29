@@ -30,7 +30,14 @@ const Appointments = () => {
     // global SSE subscription, then kept current by server pushes.
     const [wallet, setWallet] = useState(() => ({ balance: getCanonicalBalance() ?? 0, currency: 'INR' }));
     const [walletLoading, setWalletLoading] = useState(false);
-    const [sessionFee, setSessionFee] = useState(500);
+    const parseNutritionistFee = (rawFee) => {
+        if (!rawFee) return 1500;
+        const clean = String(rawFee).replace(/[^0-9.]/g, '');
+        const parsed = parseFloat(clean);
+        return !isNaN(parsed) && parsed > 0 ? parsed : 1500;
+    };
+
+    const [sessionFee, setSessionFee] = useState(1500);
     const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
     const [guardBlockedModal, setGuardBlockedModal] = useState(null);
     const [cancelPromptModal, setCancelPromptModal] = useState({ open: false, appointmentId: null });
@@ -315,6 +322,7 @@ const Appointments = () => {
                 setNutritionists(data);
                 if (data.length > 0) {
                     setBookingForm(prev => ({ ...prev, nutritionistId: data[0].id }));
+                    setSessionFee(parseNutritionistFee(data[0].consultationFee));
                 }
             }
         } catch (err) {
@@ -348,11 +356,24 @@ const Appointments = () => {
                 return;
             }
 
-            const chosenPrice = Number(sessionFee || 500);
-            const chosenNutritionistId = bookingForm.nutritionistId ? Number(bookingForm.nutritionistId) : (nutritionists.length > 0 ? nutritionists[0].id : null);
+            const selectedNutritionist = nutritionists.find(d => String(d.id) === String(bookingForm.nutritionistId)) || nutritionists[0];
+            const chosenPrice = parseNutritionistFee(selectedNutritionist?.consultationFee);
+            const chosenNutritionistId = selectedNutritionist ? selectedNutritionist.id : null;
 
             if (!chosenNutritionistId) {
                 showToast('Please select a registered nutritionist.');
+                return;
+            }
+
+            if (Number(wallet.balance || 0) < chosenPrice) {
+                setGuardBlockedModal({
+                    status: 'LOW_BALANCE',
+                    currentBalance: Number(wallet.balance || 0),
+                    requiredAmount: chosenPrice,
+                    deficit: chosenPrice - Number(wallet.balance || 0),
+                    serviceName: `${bookingForm.sessionType}: ${bookingForm.title}`,
+                    transactionReference: 'PRE-CHECK-LOW-BALANCE'
+                });
                 return;
             }
 
@@ -396,8 +417,9 @@ const Appointments = () => {
                 return;
             }
 
-            // Booking and Escrow Hold succeeded!
-            const newBal = Math.max(0, Number(wallet.balance || 0) - chosenPrice);
+            // Booking and Escrow Hold succeeded using the nutritionist's authoritative fee!
+            const chargedFee = Number(newApt?.escrowAmount ?? chosenPrice);
+            const newBal = Math.max(0, Number(wallet.balance || 0) - chargedFee);
             setWallet(prev => ({
                 ...prev,
                 balance: newBal
@@ -615,12 +637,7 @@ const Appointments = () => {
     const openBookingForNutritionist = (nutritionistId) => {
         setBookingForm(prev => ({ ...prev, nutritionistId }));
         const found = nutritionists.find(d => String(d.id) === String(nutritionistId));
-        if (found && found.consultationFee) {
-            const parsed = parseFloat(String(found.consultationFee).replace(/[^0-9.]/g, ''));
-            if (!isNaN(parsed) && parsed > 0) {
-                setSessionFee(parsed);
-            }
-        }
+        setSessionFee(parseNutritionistFee(found?.consultationFee));
         setIsBookingModalOpen(true);
     };
 
@@ -1183,7 +1200,10 @@ const Appointments = () => {
                                         {nutritionists.map((d) => (
                                             <div
                                                 key={d.id}
-                                                onClick={() => setBookingForm({ ...bookingForm, nutritionistId: d.id })}
+                                                onClick={() => {
+                                                    setBookingForm({ ...bookingForm, nutritionistId: d.id });
+                                                    setSessionFee(parseNutritionistFee(d.consultationFee));
+                                                }}
                                                 className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${bookingForm.nutritionistId == d.id ? 'bg-[#a5d391]/20 border-[#a5d391] text-white' : 'bg-black/40 border-white/10 text-white/70 hover:border-white/30'}`}
                                             >
                                                 <div className="flex items-center gap-3 min-w-0">
@@ -1315,45 +1335,16 @@ const Appointments = () => {
                                     </div>
                                 </div>
 
-                                {/* Preset Price Pills */}
+                                {/* Authoritative Fee (Set by Nutritionist — read-only) */}
                                 <div className="space-y-1.5">
-                                    <div className="text-[10px] text-white/50 uppercase font-bold tracking-wider">Select Consultation Tier / Price</div>
-                                    <div className="grid grid-cols-4 gap-1.5">
-                                        {[
-                                            { label: '₹10 Test', val: 10 },
-                                            { label: '₹150 Follow-up', val: 150 },
-                                            { label: '₹500 Session', val: 500 },
-                                            { label: '₹1500 Full', val: 1500 }
-                                        ].map(tier => (
-                                            <button
-                                                key={tier.val}
-                                                type="button"
-                                                onClick={() => setSessionFee(tier.val)}
-                                                className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all border cursor-pointer ${
-                                                    Number(sessionFee) === tier.val
-                                                        ? 'bg-[#a5d391] text-black border-[#a5d391] shadow-[0_0_10px_rgba(165,211,145,0.4)]'
-                                                        : 'bg-black/40 border-white/10 text-white/70 hover:border-white/30'
-                                                }`}
-                                            >
-                                                {tier.label}
-                                            </button>
-                                        ))}
+                                    <div className="text-[10px] text-white/50 uppercase font-bold tracking-wider">Consultation Fee (Set by Nutritionist)</div>
+                                    <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-black/50 border border-[#a5d391]/30">
+                                        <span className="text-xs text-white/70">Required Session Fee</span>
+                                        <span className="text-base font-mono font-black text-[#a5d391]">₹{Number(sessionFee || 0).toFixed(2)}</span>
                                     </div>
-                                    <div className="flex items-center gap-2 pt-1">
-                                        <span className="text-[11px] text-white/50">Custom Amount:</span>
-                                        <div className="relative flex-1">
-                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40 text-xs font-mono">₹</span>
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                step="any"
-                                                value={sessionFee}
-                                                onChange={(e) => setSessionFee(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                                                className="w-full bg-black/60 border border-white/10 rounded-xl pl-7 pr-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-[#a5d391]"
-                                                placeholder="Custom Price"
-                                            />
-                                        </div>
-                                    </div>
+                                    <p className="text-[10px] text-white/45">
+                                        This fee is set by the selected nutritionist and verified by the server before booking.
+                                    </p>
                                 </div>
 
                                 {/* Condition Check / Low Balance Guard Display */}
@@ -1428,11 +1419,11 @@ const Appointments = () => {
                                 </button>
                                 <button
                                     type="submit"
-                                    disabled={isPayingWithWallet}
-                                    className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-lg flex items-center justify-center gap-1.5 sm:gap-2 active:scale-95 flex-1 sm:flex-initial text-center ${
+                                    disabled={isPayingWithWallet || Number(wallet.balance || 0) < Number(sessionFee || 0)}
+                                    className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs font-bold transition-all shadow-lg flex items-center justify-center gap-1.5 sm:gap-2 flex-1 sm:flex-initial text-center ${
                                         Number(wallet.balance || 0) < Number(sessionFee || 0)
-                                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500 hover:text-white'
-                                            : 'bg-[#a5d391] text-black hover:bg-white'
+                                            ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30 cursor-not-allowed opacity-80'
+                                            : 'bg-[#a5d391] text-black hover:bg-white cursor-pointer active:scale-95'
                                     }`}
                                 >
                                     {isPayingWithWallet ? (
@@ -1443,7 +1434,7 @@ const Appointments = () => {
                                     ) : Number(wallet.balance || 0) < Number(sessionFee || 0) ? (
                                         <>
                                             <span className="material-symbols-outlined text-sm">lock</span>
-                                            Pay ₹{Number(sessionFee || 0).toFixed(2)} (Test Low Balance Block)
+                                            Insufficient Balance (₹{Number(sessionFee || 0).toFixed(2)} Required)
                                         </>
                                     ) : (
                                         <>
