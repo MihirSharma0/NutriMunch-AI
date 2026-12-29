@@ -62,7 +62,7 @@ const NutritionistManagement = () => {
 
     const fetchFallbackUsers = async () => {
         try {
-            const res = await api.get('/admin/all-users');
+            const res = await api.get('/admin/users');
             if (res.data && Array.isArray(res.data)) {
                 const nutrs = res.data.filter(u => {
                     const r = u.role ? String(u.role).toUpperCase().replace('ROLE_', '') : '';
@@ -89,7 +89,7 @@ const NutritionistManagement = () => {
 
     const verifyNutritionist = async (id) => {
         try {
-            await api.put(`/admin/nutritionists/${id}/verify`);
+            await api.put(`/admin/nutritionists/${id}/approve`);
             window.dispatchEvent(new Event('nutrimunch_profile_updated'));
             showToast('Nutritionist practitioner status approved & verified!');
             fetchNutritionists();

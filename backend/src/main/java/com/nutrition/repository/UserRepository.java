@@ -18,6 +18,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Executes query to find by email.
      */
     Optional<User> findByEmail(String email);
+    Optional<User> findByEmailIgnoreCase(String email);
     /**
      * Executes query to exists by email.
      */
@@ -26,6 +27,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Executes query to find by role.
      */
     java.util.List<User> findByRole(com.nutrition.entity.Role role);
+    java.util.List<User> findByRoleIn(java.util.Collection<com.nutrition.entity.Role> roles);
+    long countByRole(com.nutrition.entity.Role role);
 
     /**
      * Returns 1 when the client has NO accepted consultation with this nutritionist,

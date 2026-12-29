@@ -50,8 +50,6 @@ public class NutritionistProfileController {
         String licenseNo = profile.getLicenseNumber();
         if (licenseNo == null || licenseNo.isBlank() || licenseNo.equals("RD-84920-IN") || licenseNo.equals("RD-94820")) {
             licenseNo = "RD-" + userDetails.getId() + "84920-IN";
-            profile.setLicenseNumber(licenseNo);
-            nutritionistProfileRepository.save(profile);
         }
 
         java.util.Map<String, Object> map = new java.util.HashMap<>();

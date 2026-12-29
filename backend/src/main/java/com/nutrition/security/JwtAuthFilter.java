@@ -74,9 +74,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return headerAuth.substring(7);
         }
 
-        String paramAuth = request.getParameter("token");
-        if (StringUtils.hasText(paramAuth)) {
-            return paramAuth;
+        // Restrict query-parameter tokens strictly to EventSource SSE stream endpoints
+        // that cannot send Authorization headers, so tokens do not leak on normal routes.
+        String uri = request.getRequestURI();
+        if (uri != null && uri.endsWith("/api/wallet/stream")) {
+            String paramAuth = request.getParameter("token");
+            if (StringUtils.hasText(paramAuth)) {
+                return paramAuth;
+            }
         }
 
         return null;

@@ -143,9 +143,7 @@ public class AuthService {
                 ? loginRequest.getEmail().trim().toLowerCase(Locale.ROOT)
                 : "";
         User user = userRepository.findByEmail(cleanEmail)
-                .orElseGet(() -> userRepository.findAll().stream()
-                        .filter(u -> u.getEmail() != null && u.getEmail().trim().equalsIgnoreCase(cleanEmail))
-                        .findFirst().orElse(null));
+                .orElseGet(() -> userRepository.findByEmailIgnoreCase(cleanEmail).orElse(null));
 
         if (user == null) {
             throw new CredentialException(PROFILE_NOT_FOUND_MESSAGE);

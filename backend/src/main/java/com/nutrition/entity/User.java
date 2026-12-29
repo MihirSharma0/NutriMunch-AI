@@ -1,5 +1,6 @@
 package com.nutrition.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -23,6 +24,7 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @JsonIgnore
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -39,9 +41,11 @@ public class User {
     @Column(name = "is_verified")
     private boolean isVerified = false;
 
+    @JsonIgnore
     @Column(name = "otp_code")
     private String otpCode;
 
+    @JsonIgnore
     @Column(name = "otp_expiry_date")
     private LocalDateTime otpExpiryDate;
 

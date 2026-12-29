@@ -13,6 +13,8 @@ import com.nutrition.service.AuthService;
 import com.nutrition.dto.GoogleLoginRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,10 +29,14 @@ Handles user login, Google OAuth SSO, registration, email verification, OTP conf
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@Slf4j
 public class AuthController {
 
     private final AuthService authService;
     private final UserRepository userRepository;
+
+    @Value("${app.auth.include-debug:false}")
+    private boolean includeDebug;
 
     /**
      * Handles request to authenticate user.
@@ -55,14 +61,16 @@ public class AuthController {
             // Expected credential outcomes keep their original, actionable text.
             return ResponseEntity.badRequest().body(new MessageResponse(e.getMessage()));
         } catch (Exception e) {
-            // Unexpected failure: the technical detail goes to the browser console
-            // (Inspect -> Console) via the `debug` field; the user sees a generic message.
-            String detail = e.getMessage() == null || e.getMessage().isBlank()
-                    ? e.getClass().getSimpleName()
-                    : e.getMessage();
-            return ResponseEntity.badRequest().body(Map.of(
-                    "message", AuthService.INVALID_CREDENTIALS_MESSAGE,
-                    "debug", detail));
+            log.warn("Unexpected login failure ({})", e.getClass().getSimpleName(), e);
+            if (includeDebug) {
+                String detail = e.getMessage() == null || e.getMessage().isBlank()
+                        ? e.getClass().getSimpleName()
+                        : e.getMessage();
+                return ResponseEntity.badRequest().body(Map.of(
+                        "message", AuthService.INVALID_CREDENTIALS_MESSAGE,
+                        "debug", detail));
+            }
+            return ResponseEntity.badRequest().body(new MessageResponse(AuthService.INVALID_CREDENTIALS_MESSAGE));
         }
     }
 

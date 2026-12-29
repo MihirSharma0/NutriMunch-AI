@@ -67,19 +67,20 @@ public class AppointmentService {
     }
 
     public List<Map<String, Object>> getAvailableNutritionists() {
-        List<User> allUsers = userRepository.findAll();
-        List<User> nutritionists = allUsers.stream()
-                .filter(u -> u.getRole() != null && (u.getRole() == Role.NUTRITIONIST || "NUTRITIONIST".equalsIgnoreCase(u.getRole().name())))
-                .collect(Collectors.toList());
-
+        List<User> nutritionists = userRepository.findByRole(Role.NUTRITIONIST);
         if (nutritionists.isEmpty()) {
-            List<NutritionistProfile> profiles = nutritionistProfileRepository.findAll();
-            for (NutritionistProfile p : profiles) {
-                if (p.getUser() != null && p.getUser().getRole() == Role.NUTRITIONIST && !nutritionists.contains(p.getUser())) {
-                    nutritionists.add(p.getUser());
-                }
-            }
+            return Collections.emptyList();
         }
+
+        List<Long> nutritionistIds = nutritionists.stream()
+                .map(User::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        Map<Long, NutritionistProfile> profilesByUserId = nutritionistIds.isEmpty()
+                ? Collections.emptyMap()
+                : nutritionistProfileRepository.findByUserIdIn(nutritionistIds).stream()
+                        .filter(p -> p.getUser() != null && p.getUser().getId() != null)
+                        .collect(Collectors.toMap(p -> p.getUser().getId(), p -> p, (a, b) -> a));
 
         List<Map<String, Object>> result = new ArrayList<>();
         for (User d : nutritionists) {
@@ -92,9 +93,8 @@ public class AppointmentService {
             map.put("name", name.trim());
             map.put("email", d.getEmail());
 
-            Optional<NutritionistProfile> profOpt = nutritionistProfileRepository.findByUserId(d.getId());
-            if (profOpt.isPresent()) {
-                NutritionistProfile prof = profOpt.get();
+            NutritionistProfile prof = profilesByUserId.get(d.getId());
+            if (prof != null) {
                 map.put("credentials", prof.getCredentials() != null && !prof.getCredentials().trim().isEmpty() ? prof.getCredentials() : "Certified Clinical Nutritionist");
                 map.put("specialization", prof.getSpecialization() != null && !prof.getSpecialization().trim().isEmpty() ? prof.getSpecialization() : "Clinical Nutrition");
                 map.put("bio", prof.getBio() != null ? prof.getBio() : "Specialist in evidence-based nutrition protocols.");
@@ -461,8 +461,8 @@ public class AppointmentService {
                         // Mark original hold transaction as RELEASED
                         if (apt.getId() != null) {
                             try {
-                                walletTransactionRepository.findAll().stream()
-                                        .filter(tx -> apt.getId().equals(tx.getAppointmentId()) && "ESCROW_HOLD".equalsIgnoreCase(tx.getTransactionType()))
+                                walletTransactionRepository
+                                        .findByAppointmentIdAndTransactionTypeIgnoreCase(apt.getId(), "ESCROW_HOLD")
                                         .forEach(tx -> {
                                             tx.setStatus("RELEASED");
                                             walletTransactionRepository.save(tx);
@@ -888,8 +888,8 @@ public class AppointmentService {
         // Mark original hold transaction as REFUNDED
         if (apt.getId() != null) {
             try {
-                walletTransactionRepository.findAll().stream()
-                        .filter(tx -> apt.getId().equals(tx.getAppointmentId()) && "ESCROW_HOLD".equalsIgnoreCase(tx.getTransactionType()))
+                walletTransactionRepository
+                        .findByAppointmentIdAndTransactionTypeIgnoreCase(apt.getId(), "ESCROW_HOLD")
                         .forEach(tx -> {
                             tx.setStatus("REFUNDED");
                             walletTransactionRepository.save(tx);

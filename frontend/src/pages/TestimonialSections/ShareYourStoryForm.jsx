@@ -63,8 +63,10 @@ const ShareYourStoryForm = () => {
     // Load user's existing testimonials
     const loadUserTestimonials = () => {
         const all = getLocalTestimonials();
-        if (user?.email) {
-            const mine = all.filter(t => t.authorEmail === user.email || t.userId === user.id);
+        if (user?.id || user?.email) {
+            const mine = all.filter(t =>
+                (user?.id != null && t.userId != null && String(t.userId) === String(user.id))
+                || (user?.email && t.authorEmail && t.authorEmail.toLowerCase() === user.email.toLowerCase()));
             setMyTestimonials(mine);
         } else {
             setMyTestimonials([]);

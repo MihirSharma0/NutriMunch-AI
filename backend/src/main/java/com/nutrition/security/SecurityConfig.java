@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.cors.CorsConfiguration;
@@ -34,6 +36,7 @@ import java.util.List;
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 @Slf4j
 public class SecurityConfig {
@@ -49,6 +52,9 @@ public class SecurityConfig {
     @Value("${app.frontend.origin:https://nutrimunch-ai.vercel.app,http://localhost:5173,http://localhost:5174}")
     private String frontendOrigin;
 
+    @Value("${app.cors.allow-localhost:true}")
+    private boolean allowLocalhostCors;
+
     /**
      * Configures HTTP security filter chain, endpoint access permissions, and session policy.
      *
@@ -62,6 +68,18 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentTypeOptions(Customizer.withDefaults())
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(referrer -> referrer
+                                .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(31536000))
+                        .contentSecurityPolicy(csp -> csp
+                                .policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                        .permissionsPolicyHeader(permissions -> permissions
+                                .policy("camera=(), microphone=(), geolocation=()")))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
@@ -75,9 +93,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/wallet/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/testimonials/**").authenticated()
                         // Nutritionist plans are private to signed-in accounts: role checks live in
-                        // DietPlanController / NutritionistDietPlanService. Dead public matchers removed.
+                        // DietPlanController / NutritionistDietPlanService.
                         .requestMatchers("/api/diet-plans/all").hasRole("ADMIN")
-                        .requestMatchers("/api/recipes/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 );
@@ -149,8 +166,10 @@ public class SecurityConfig {
                 }
             }
         }
-        patterns.add("http://localhost:[*]");
-        patterns.add("http://127.0.0.1:[*]");
+        if (allowLocalhostCors) {
+            patterns.add("http://localhost:[*]");
+            patterns.add("http://127.0.0.1:[*]");
+        }
         log.info("CORS allowed origin patterns: {}", patterns);
         return patterns;
     }
