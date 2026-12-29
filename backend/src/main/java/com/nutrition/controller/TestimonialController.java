@@ -26,7 +26,6 @@ import java.util.Objects;
 @RestController
 @RequestMapping("/api/testimonials")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class TestimonialController {
 
     private final TestimonialService testimonialService;
@@ -39,15 +38,32 @@ public class TestimonialController {
         return ResponseEntity.ok(testimonialService.getAllTestimonials());
     }
 
-    /** Public marketing page. */
+    /** Public marketing page — excludes authorEmail to avoid exposing PII. */
     @GetMapping("/approved")
     public ResponseEntity<List<Testimonial>> getApprovedTestimonials() {
-        return ResponseEntity.ok(testimonialService.getApprovedTestimonials());
+        List<Testimonial> sanitized = testimonialService.getApprovedTestimonials().stream()
+                .map(TestimonialController::withoutEmail)
+                .toList();
+        return ResponseEntity.ok(sanitized);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Testimonial> getTestimonialById(@PathVariable Long id) {
-        return ResponseEntity.ok(testimonialService.getTestimonialById(id));
+    public ResponseEntity<Testimonial> getTestimonialById(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id) {
+        Testimonial t;
+        try {
+            t = testimonialService.getTestimonialById(id);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Testimonial not found");
+        }
+        boolean isApproved = "APPROVED".equalsIgnoreCase(t.getStatus());
+        boolean isOwnerOrAdmin = isAdmin(userDetails)
+                || (userDetails != null && Objects.equals(t.getUserId(), userDetails.getId()));
+        if (!isApproved && !isOwnerOrAdmin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not allowed to view this testimonial");
+        }
+        return ResponseEntity.ok(isOwnerOrAdmin ? t : withoutEmail(t));
     }
 
     @GetMapping("/user/{userId}")
@@ -123,5 +139,22 @@ public class TestimonialController {
 
     private boolean isAdmin(CustomUserDetails userDetails) {
         return userDetails != null && userDetails.getRole() == Role.ADMIN;
+    }
+
+    private static Testimonial withoutEmail(Testimonial source) {
+        Testimonial copy = new Testimonial();
+        copy.setId(source.getId());
+        copy.setAuthorName(source.getAuthorName());
+        copy.setAuthorEmail(null);
+        copy.setAuthorRole(source.getAuthorRole());
+        copy.setUserId(source.getUserId());
+        copy.setRating(source.getRating());
+        copy.setProgramResult(source.getProgramResult());
+        copy.setContent(source.getContent());
+        copy.setAvatarUrl(source.getAvatarUrl());
+        copy.setStatus(source.getStatus());
+        copy.setCreatedAt(source.getCreatedAt());
+        copy.setUpdatedAt(source.getUpdatedAt());
+        return copy;
     }
 }

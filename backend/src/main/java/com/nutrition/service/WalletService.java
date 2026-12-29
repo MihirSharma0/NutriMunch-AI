@@ -101,7 +101,8 @@ public class WalletService {
     private Wallet reconcileWalletBalance(Wallet wallet, User user) {
         Wallet reconciledWallet = wallet;
 
-        List<WalletTransaction> transactions = walletTransactionRepository.findAllByOrderByCreatedAtDesc();
+        List<WalletTransaction> transactions = walletTransactionRepository
+                .findByUserOrWalletOrderByCreatedAtDesc(user.getId(), reconciledWallet.getId());
         BigDecimal totalCredits = transactions.stream()
                 .filter(tx -> isWalletCredit(tx) && belongsToWalletSide(tx, reconciledWallet, user, false))
                 .map(WalletTransaction::getAmount)
@@ -184,20 +185,15 @@ public class WalletService {
         if (user == null) return Collections.emptyList();
         Wallet wallet = getOrCreateWallet(user);
 
-        List<WalletTransaction> list = walletTransactionRepository.findAllByOrderByCreatedAtDesc().stream()
-                .filter(tx -> (tx.getInitiator() != null && tx.getInitiator().getId().equals(userId))
-                        || (tx.getRecipient() != null && tx.getRecipient().getId().equals(userId))
-                        || (tx.getSourceWallet() != null && tx.getSourceWallet().getId().equals(wallet.getId()))
-                        || (tx.getTargetWallet() != null && tx.getTargetWallet().getId().equals(wallet.getId())))
-                .collect(Collectors.toList());
+        List<WalletTransaction> list = walletTransactionRepository
+                .findByUserOrWalletOrderByCreatedAtDesc(userId, wallet.getId());
 
         return list.stream().map(this::mapTransactionToMap).collect(Collectors.toList());
     }
 
     @Transactional
     public List<Map<String, Object>> getEligibleRecipients() {
-        List<User> users = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.USER || u.getRole() == Role.NUTRITIONIST)
+        List<User> users = userRepository.findByRoleIn(List.of(Role.USER, Role.NUTRITIONIST)).stream()
                 .sorted(Comparator.comparing(User::getFirstName, Comparator.nullsLast(String::compareToIgnoreCase)))
                 .collect(Collectors.toList());
 

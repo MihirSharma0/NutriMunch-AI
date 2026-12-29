@@ -2,6 +2,7 @@ package com.nutrition.controller;
 
 import com.nutrition.service.AiService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +16,7 @@ Exposes endpoints for Gemini-powered autonomous diet plan generation and visual 
 @RestController
 @RequestMapping("/api/ai")
 @RequiredArgsConstructor
+@Slf4j
 public class AiController {
 
     private final AiService aiService;
@@ -54,8 +56,7 @@ public class AiController {
             // Expected problems are returned by the service as typed outcomes. Anything
             // reaching here is an unexpected failure: state it plainly rather than letting
             // the framework return an opaque 500 with no usable explanation.
-            System.err.println("Food analysis failed unexpectedly: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Food analysis failed unexpectedly: {}", e.getMessage(), e);
             return ResponseEntity.status(org.springframework.http.HttpStatus.BAD_GATEWAY)
                     .body(com.nutrition.dto.FoodAnalysisResponseDto.builder()
                             .productFound(false)

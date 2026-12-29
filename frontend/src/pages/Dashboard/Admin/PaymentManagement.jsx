@@ -141,7 +141,7 @@ const PaymentManagement = () => {
             } else {
                 // Resilient fallback to platform users directory
                 try {
-                    const fallbackUsersRes = await api.get('/admin/all-users');
+                    const fallbackUsersRes = await api.get('/admin/users');
                     if (fallbackUsersRes?.data && Array.isArray(fallbackUsersRes.data)) {
                         loadedRecipients = fallbackUsersRes.data
                             .filter(u => u.role === 'USER' || u.role === 'NUTRITIONIST')

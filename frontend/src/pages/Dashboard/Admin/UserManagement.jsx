@@ -42,7 +42,7 @@ const UserManagement = () => {
     const fetchUsers = async () => {
         setLoading(true);
         try {
-            const response = await api.get('/admin/all-users');
+            const response = await api.get('/admin/users');
             setUsers(response.data);
         } catch (error) {
             console.error("Error fetching users", error);

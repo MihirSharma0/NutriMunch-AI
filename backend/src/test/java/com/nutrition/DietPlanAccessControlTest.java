@@ -10,6 +10,7 @@ import com.nutrition.security.JwtUtils;
 import com.nutrition.security.SecurityConfig;
 import com.nutrition.service.DietPlanService;
 import com.nutrition.service.NutritionistDietPlanService;
+import com.nutrition.service.WalletSseService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -41,6 +42,7 @@ class DietPlanAccessControlTest {
     @MockitoBean private CustomUserDetailsService userDetailsService;
     @MockitoBean private DietPlanService dietPlanService;
     @MockitoBean private NutritionistDietPlanService nutritionistDietPlanService;
+    @MockitoBean private WalletSseService walletSseService;
 
     private static CustomUserDetails principal(Long id, Role role) {
         User u = new User();

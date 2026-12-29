@@ -11,7 +11,10 @@ import com.nutrition.dto.UserProfileDto;
 import com.nutrition.security.CustomUserDetails;
 import com.nutrition.service.UserProfileService;
 import com.nutrition.service.SystemSettingService;
+import com.nutrition.repository.PasswordResetTokenRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,18 +23,25 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Administrative Command Controller.
-Provides endpoints for system telemetry, user role management, SQL query console, appointment refunds, and nutritionist licensing audits.
+ * Provides endpoints for system telemetry, user role management, SQL query console,
+ * appointment refunds, and nutritionist licensing audits.
  */
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@Slf4j
 public class AdminController {
 
     private final UserRepository userRepository;
@@ -56,8 +66,21 @@ public class AdminController {
     private final com.nutrition.repository.VerificationTokenRepository verificationTokenRepository;
     private final com.nutrition.repository.PasswordResetTokenRepository passwordResetTokenRepository;
 
-    @org.springframework.beans.factory.annotation.Value("${app.admin.email:}")
+    @Value("${app.admin.email:}")
     private String configuredAdminEmail;
+
+    @Value("${app.admin.sql-console.enabled:true}")
+    private boolean sqlConsoleEnabled;
+
+    private static final Pattern SQL_BLOCK_COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
+    private static final Pattern SQL_LINE_COMMENT = Pattern.compile("--[^\\r\\n]*");
+    private static final Pattern SQL_BLOCKED_KEYWORDS = Pattern.compile(
+            "\\b(DROP|TRUNCATE|ALTER|GRANT|REVOKE|CREATE|COPY|VACUUM|REINDEX|PG_READ_FILE|PG_LS_DIR|PG_EXECUTE_SERVER_PROGRAM)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern SQL_DELETE_OR_UPDATE = Pattern.compile("^\\s*(DELETE|UPDATE)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SQL_HAS_WHERE = Pattern.compile("\\bWHERE\\b", Pattern.CASE_INSENSITIVE);
+    private static final Set<String> REDACTED_COLUMNS = Set.of(
+            "password_hash", "otp_code", "otp_expiry_date", "token", "reset_token", "verification_token");
 
     /**
      * Retrieves the current LLM configuration (OpenRouter only).
@@ -168,15 +191,7 @@ public class AdminController {
     }
 
     /**
-     * Handles request to get all users list.
-     */
-    @GetMapping("/all-users")
-    public ResponseEntity<List<User>> getAllUsersList() {
-        return ResponseEntity.ok(userRepository.findAll());
-    }
-
-    /**
-     * Handles request to get all user profiles.
+     * Returns all user profiles (admin view).
      */
     @GetMapping("/all-user-profiles")
     public ResponseEntity<List<UserProfileDto>> getAllUserProfiles() {
@@ -184,29 +199,40 @@ public class AdminController {
     }
 
     /**
-     * Handles request to get all users.
+     * Standard single users endpoint. Returns all accounts when {@code role} is omitted,
+     * or filters to {@code USER}, {@code NUTRITIONIST}, or {@code ADMIN}.
      */
     @GetMapping("/users")
-    public ResponseEntity<List<User>> getAllUsers() {
-        return ResponseEntity.ok(userRepository.findByRole(Role.USER));
+    public ResponseEntity<List<User>> getAllUsers(@RequestParam(value = "role", required = false) String roleParam) {
+        if (roleParam != null && !roleParam.isBlank()) {
+            Role role;
+            try {
+                role = Role.valueOf(roleParam.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Invalid role filter: " + roleParam);
+            }
+            return ResponseEntity.ok(userRepository.findByRole(role));
+        }
+        return ResponseEntity.ok(userRepository.findAll());
     }
 
-    @GetMapping({"/nutritionists", "/nutritionists"})
+    @GetMapping("/nutritionists")
     public ResponseEntity<List<Map<String, Object>>> getAllNutritionists() {
-        // Automatically cleanup any stale nutritionist profiles for users whose role is no longer NUTRITIONIST
-        try {
-            List<NutritionistProfile> allProfiles = nutritionistProfileRepository.findAll();
-            for (NutritionistProfile p : allProfiles) {
-                if (p.getUser() == null || p.getUser().getRole() != Role.NUTRITIONIST) {
-                    nutritionistProfileRepository.delete(p);
-                }
-            }
-        } catch (Exception ignored) {}
-
-        // STRICT: Only fetch users whose CURRENT role in the database is Role.NUTRITIONIST
+        // Strictly read-only GET: fetch users whose current role is NUTRITIONIST
+        // and batch-load their profiles to avoid N+1 queries and side effects.
         List<User> nutritionistUsers = userRepository.findByRole(Role.NUTRITIONIST);
-        List<Map<String, Object>> resultList = new ArrayList<>();
+        List<Long> ids = nutritionistUsers.stream()
+                .map(User::getId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        Map<Long, NutritionistProfile> profilesByUserId = ids.isEmpty()
+                ? Map.of()
+                : nutritionistProfileRepository.findByUserIdIn(ids).stream()
+                        .filter(p -> p.getUser() != null && p.getUser().getId() != null)
+                        .collect(java.util.stream.Collectors.toMap(
+                                p -> p.getUser().getId(), p -> p, (a, b) -> a));
 
+        List<Map<String, Object>> resultList = new ArrayList<>();
         for (User u : nutritionistUsers) {
             Map<String, Object> map = new HashMap<>();
             map.put("id", u.getId());
@@ -222,7 +248,7 @@ public class AdminController {
             map.put("approvalStatus", "PENDING");
             map.put("isApproved", false);
 
-            NutritionistProfile profile = nutritionistProfileRepository.findByUserId(u.getId()).orElse(null);
+            NutritionistProfile profile = profilesByUserId.get(u.getId());
             if (profile != null) {
                 if (profile.getCredentials() != null && !profile.getCredentials().isBlank()) {
                     map.put("credentials", profile.getCredentials());
@@ -365,27 +391,31 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping({"/nutritionists/{id}/approve", "/nutritionists/{id}/verify", "/nutritionists/{id}/verify"})
-    public ResponseEntity<Map<String, Object>> approveNutritionist(@org.springframework.security.core.annotation.AuthenticationPrincipal com.nutrition.security.CustomUserDetails adminDetails, @PathVariable Long id) {
+    @PutMapping("/nutritionists/{id}/approve")
+    public ResponseEntity<Map<String, Object>> approveNutritionist(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id) {
         User user = userRepository.findById(id).orElse(null);
-        if (user != null) {
-            user.setVerified(true);
-            userRepository.save(user);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Nutritionist user not found", "id", id));
         }
 
-        NutritionistProfile profile = nutritionistProfileRepository.findByUserId(id).orElse(null);
-        if (profile == null && user != null) {
-            profile = new NutritionistProfile();
-            profile.setUser(user);
-            profile.setCredentials("Certified Clinical Nutritionist");
-            profile.setSpecialization("Clinical & Medical Nutrition");
-            profile.setLicenseNumber("RD-84920-IN");
-        }
+        user.setVerified(true);
+        userRepository.save(user);
 
-        if (profile != null) {
-            profile.setApprovalStatus("APPROVED");
-            nutritionistProfileRepository.save(profile);
-        }
+        NutritionistProfile profile = nutritionistProfileRepository.findByUserId(id).orElseGet(() -> {
+            NutritionistProfile p = new NutritionistProfile();
+            p.setUser(user);
+            p.setCredentials("Certified Clinical Nutritionist");
+            p.setSpecialization("Clinical & Medical Nutrition");
+            p.setLicenseNumber("RD-" + user.getId() + "84920-IN");
+            return p;
+        });
+
+        profile.setApprovalStatus("APPROVED");
+        nutritionistProfileRepository.save(profile);
+
         notificationService.notifyUser(user, actorId(adminDetails), "Profile Verified",
                 "Congratulations! Your nutritionist credentials have been verified. Your profile now shows as verified to clients.",
                 "SYSTEM", "verified", "/dashboard/nutritionist/profile");
@@ -398,13 +428,18 @@ public class AdminController {
         ));
     }
 
-    @PutMapping({"/nutritionists/{id}/revoke", "/nutritionists/{id}/revoke"})
-    public ResponseEntity<Map<String, Object>> revokeNutritionist(@org.springframework.security.core.annotation.AuthenticationPrincipal com.nutrition.security.CustomUserDetails adminDetails, @PathVariable Long id) {
+    @PutMapping("/nutritionists/{id}/revoke")
+    public ResponseEntity<Map<String, Object>> revokeNutritionist(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id) {
         User user = userRepository.findById(id).orElse(null);
-        if (user != null) {
-            user.setVerified(false);
-            userRepository.save(user);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Nutritionist user not found", "id", id));
         }
+
+        user.setVerified(false);
+        userRepository.save(user);
 
         NutritionistProfile profile = nutritionistProfileRepository.findByUserId(id).orElse(null);
         if (profile != null) {
@@ -434,47 +469,78 @@ public class AdminController {
 
     @GetMapping("/analytics")
     public ResponseEntity<Map<String, Object>> getAnalytics() {
+        BigDecimal totalRevenue = walletTransactionRepository.sumCompletedConsultationRevenue();
         Map<String, Object> stats = new HashMap<>();
-        stats.put("totalUsers", userRepository.findAll().size());
-        stats.put("totalNutritionists", userRepository.findByRole(Role.NUTRITIONIST).size());
-        stats.put("totalRevenue", 15200);
-        stats.put("totalAppointments", 145);
+        stats.put("totalUsers", userRepository.count());
+        stats.put("totalNutritionists", userRepository.countByRole(Role.NUTRITIONIST));
+        stats.put("totalRevenue", totalRevenue != null ? totalRevenue : BigDecimal.ZERO);
+        stats.put("totalAppointments", appointmentRepository.count());
         return ResponseEntity.ok(stats);
     }
 
     @PostMapping("/query")
-    public ResponseEntity<Map<String, Object>> executeSqlQuery(@RequestBody Map<String, String> body) {
-        String query = body.get("query");
-        if (query == null || query.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "SQL Query cannot be empty"));
+    public ResponseEntity<Map<String, Object>> executeSqlQuery(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @RequestBody Map<String, String> body) {
+        if (!sqlConsoleEnabled) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "success", false,
+                    "error", "SQL Console is disabled on this environment."));
         }
+
+        String rawQuery = body.get("query");
+        if (rawQuery == null || rawQuery.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "error", "SQL Query cannot be empty"));
+        }
+
+        String stripped = SQL_LINE_COMMENT.matcher(
+                SQL_BLOCK_COMMENT.matcher(rawQuery).replaceAll(" ")).replaceAll(" ").trim();
+        String withoutTrailingSemi = stripped.replaceAll(";+\\s*$", "").trim();
+
+        if (withoutTrailingSemi.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "error", "SQL Query cannot be empty"));
+        }
+        if (withoutTrailingSemi.contains(";")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "success", false,
+                    "error", "Multiple stacked SQL statements are not allowed."));
+        }
+        if (SQL_BLOCKED_KEYWORDS.matcher(withoutTrailingSemi).find()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "success", false,
+                    "error", "Destructive DDL/administrative SQL operations are disabled to protect database integrity."));
+        }
+        if (SQL_DELETE_OR_UPDATE.matcher(withoutTrailingSemi).find()
+                && !SQL_HAS_WHERE.matcher(withoutTrailingSemi).find()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "success", false,
+                    "error", "DELETE/UPDATE statements without a WHERE clause are blocked."));
+        }
+
+        log.info("Admin SQL Console executed by userId={}", actorId(adminDetails));
 
         Map<String, Object> result = new HashMap<>();
         try {
-            String upperQuery = query.trim().toUpperCase();
-
-            // Safety guard: prevent accidental deletion of shared cloud database or core tables
-            if (upperQuery.contains("DROP DATABASE") || upperQuery.contains("DROP SCHEMA")
-                    || upperQuery.startsWith("DROP TABLE") || upperQuery.contains("DROP TABLE")
-                    || upperQuery.startsWith("TRUNCATE")) {
-                result.put("success", false);
-                result.put("error", "Destructive DDL operations (DROP DATABASE/TABLE, TRUNCATE) are disabled to protect shared database integrity.");
-                return ResponseEntity.ok(result);
-            }
-
-            if (upperQuery.startsWith("SELECT") || upperQuery.startsWith("SHOW") || upperQuery.startsWith("DESCRIBE")) {
-                List<Map<String, Object>> rows = jdbcTemplate.queryForList(query);
+            String upperQuery = withoutTrailingSemi.toUpperCase(Locale.ROOT);
+            if (upperQuery.startsWith("SELECT") || upperQuery.startsWith("SHOW")
+                    || upperQuery.startsWith("DESCRIBE") || upperQuery.startsWith("EXPLAIN")) {
+                List<Map<String, Object>> rows = jdbcTemplate.queryForList(withoutTrailingSemi);
+                List<Map<String, Object>> safeRows = sanitizeQueryRows(rows);
                 List<String> columns = new ArrayList<>();
-                if (!rows.isEmpty()) {
-                    columns.addAll(rows.get(0).keySet());
+                if (!safeRows.isEmpty()) {
+                    columns.addAll(safeRows.get(0).keySet());
                 }
 
                 result.put("columns", columns);
-                result.put("rows", rows);
-                result.put("rowCount", rows.size());
+                result.put("rows", safeRows);
+                result.put("rowCount", safeRows.size());
                 result.put("success", true);
             } else {
-                int affectedRows = jdbcTemplate.update(query);
+                int affectedRows = jdbcTemplate.update(withoutTrailingSemi);
                 result.put("columns", new ArrayList<>());
                 result.put("rows", new ArrayList<>());
                 result.put("rowCount", affectedRows);
@@ -483,10 +549,35 @@ public class AdminController {
             }
             return ResponseEntity.ok(result);
         } catch (Exception e) {
+            log.warn("Admin SQL Console error: {}", e.getMessage());
             result.put("success", false);
             result.put("error", e.getMessage());
-            return ResponseEntity.ok(result);
+            return ResponseEntity.badRequest().body(result);
         }
+    }
+
+    private static List<Map<String, Object>> sanitizeQueryRows(List<Map<String, Object>> rows) {
+        List<Map<String, Object>> safe = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> copy = new LinkedHashMap<>();
+            Object keyObj = row.get("setting_key");
+            if (keyObj == null) keyObj = row.get("SETTING_KEY");
+            String settingKey = keyObj != null ? keyObj.toString().toUpperCase(Locale.ROOT) : "";
+            boolean isSecretSetting = settingKey.contains("KEY") || settingKey.contains("SECRET")
+                    || settingKey.contains("PASSWORD") || settingKey.contains("TOKEN");
+
+            for (Map.Entry<String, Object> entry : row.entrySet()) {
+                String col = entry.getKey() == null ? "" : entry.getKey().toLowerCase(Locale.ROOT);
+                if (REDACTED_COLUMNS.contains(col)
+                        || (isSecretSetting && "setting_value".equals(col))) {
+                    copy.put(entry.getKey(), "[REDACTED]");
+                } else {
+                    copy.put(entry.getKey(), entry.getValue());
+                }
+            }
+            safe.add(copy);
+        }
+        return safe;
     }
 
     /**

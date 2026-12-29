@@ -77,23 +77,35 @@ public class WalletController {
             @RequestParam(value = "email", required = false) String paramEmail,
             @RequestHeader(value = "X-User-Email", required = false) String headerEmail) {
 
-        Long targetUserId = null;
-        if (paramUserId != null) {
-            targetUserId = paramUserId;
-        } else {
-            String emailToFind = (paramEmail != null && !paramEmail.isBlank()) ? paramEmail : headerEmail;
-            if (emailToFind != null && !emailToFind.isBlank()) {
-                User u = userRepository.findByEmail(emailToFind.trim()).orElse(null);
-                if (u != null) targetUserId = u.getId();
+        if (userDetails == null || userDetails.getId() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Sign in required"));
+        }
+
+        boolean isAdmin = userDetails.getRole() == Role.ADMIN;
+        Long targetUserId = userDetails.getId();
+
+        Long requestedUserId = paramUserId;
+        String emailToFind = (paramEmail != null && !paramEmail.isBlank()) ? paramEmail.trim()
+                : (headerEmail != null && !headerEmail.isBlank() ? headerEmail.trim() : null);
+
+        if (requestedUserId != null && !requestedUserId.equals(userDetails.getId())) {
+            if (!isAdmin) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "You can only view your own wallet"));
             }
-        }
-
-        if (targetUserId == null && userDetails != null && userDetails.getId() != null) {
-            targetUserId = userDetails.getId();
-        }
-
-        if (targetUserId == null) {
-            return ResponseEntity.ok(Map.of("balance", BigDecimal.ZERO, "currency", "INR"));
+            targetUserId = requestedUserId;
+        } else if (emailToFind != null && !emailToFind.equalsIgnoreCase(userDetails.getUsername())) {
+            if (!isAdmin) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "You can only view your own wallet"));
+            }
+            User u = userRepository.findByEmailIgnoreCase(emailToFind).orElse(null);
+            if (u == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("message", "User not found"));
+            }
+            targetUserId = u.getId();
         }
 
         return ResponseEntity.ok(walletService.getWalletInfo(targetUserId));
@@ -105,18 +117,28 @@ public class WalletController {
             @RequestParam(value = "userId", required = false) Long paramUserId,
             @RequestParam(value = "email", required = false) String paramEmail) {
 
-        Long targetUserId = null;
-        if (userDetails != null && userDetails.getId() != null) {
-            targetUserId = userDetails.getId();
-        } else if (paramUserId != null) {
-            targetUserId = paramUserId;
-        } else if (paramEmail != null && !paramEmail.isBlank()) {
-            User u = userRepository.findByEmail(paramEmail.trim()).orElse(null);
-            if (u != null) targetUserId = u.getId();
+        if (userDetails == null || userDetails.getId() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        if (targetUserId == null) {
-            return ResponseEntity.ok(List.of());
+        boolean isAdmin = userDetails.getRole() == Role.ADMIN;
+        Long targetUserId = userDetails.getId();
+
+        if (paramUserId != null && !paramUserId.equals(userDetails.getId())) {
+            if (!isAdmin) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+            targetUserId = paramUserId;
+        } else if (paramEmail != null && !paramEmail.isBlank()
+                && !paramEmail.trim().equalsIgnoreCase(userDetails.getUsername())) {
+            if (!isAdmin) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+            User u = userRepository.findByEmailIgnoreCase(paramEmail.trim()).orElse(null);
+            if (u == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+            }
+            targetUserId = u.getId();
         }
 
         return ResponseEntity.ok(walletService.getUserTransactionHistory(targetUserId));
